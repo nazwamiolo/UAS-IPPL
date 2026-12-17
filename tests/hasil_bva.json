@@ -1,0 +1,60 @@
+{
+  "executed_at": "2026-12-17T08:26:31.902Z",
+  "base_url": "http://127.0.0.1:8000",
+  "browser": "Chrome/158.0.8127.108",
+  "method": "Node.js + Chrome DevTools Protocol: semua kolom diisi lewat antarmuka, tombol \"Hitung Estimasi\" diklik di browser, lalu hasil dibaca dari halaman.",
+  "fixed_input": {
+    "nama": "Uji BVA",
+    "jenis": "matic",
+    "konsumsi": "40",
+    "harga": "10000",
+    "perjalanan": "sekali"
+  },
+  "cases": [
+    {
+      "kode": "BVA 1",
+      "input": "0 km",
+      "expected": "Ditolak karena di bawah batas minimum. Munculkan pesan validasi.",
+      "actual": "Ditolak. Pesan validasi: \"Jarak perjalanan minimal 1 km.\". Hasil perhitungan tidak ditampilkan.",
+      "status": "Lulus",
+      "note": "Validasi JavaScript menghentikan pengiriman form. Tidak ada elemen hasil (#hasil) di halaman.",
+      "checks": {
+        "pesanCocok": true,
+        "hasilTidakTampil": true,
+        "alertMuncul": true
+      }
+    },
+    {
+      "kode": "BVA 2",
+      "input": "1 km",
+      "expected": "Diterima karena tepat pada batas minimum. Sistem melakukan perhitungan.",
+      "actual": "Diterima. Jarak total 1 km; kebutuhan BBM 0,03 liter; total biaya Rp250.",
+      "status": "Lulus",
+      "note": "Form dikirim ke server (POST), validasi backend lolos, dan hasil ditampilkan di bawah form.",
+      "checks": {
+        "jarakTotal": "1 km",
+        "konsumsi": "40 km/liter",
+        "perjalanan": "Sekali Jalan",
+        "liter": "0,03 liter",
+        "biaya": "Rp250",
+        "cocok": true
+      }
+    },
+    {
+      "kode": "BVA 3",
+      "input": "2 km",
+      "expected": "Diterima karena berada di atas batas minimum. Sistem melakukan perhitungan.",
+      "actual": "Diterima. Jarak total 2 km; kebutuhan BBM 0,05 liter; total biaya Rp500.",
+      "status": "Lulus",
+      "note": "Form dikirim ke server (POST), validasi backend lolos, dan hasil ditampilkan di bawah form.",
+      "checks": {
+        "jarakTotal": "2 km",
+        "konsumsi": "40 km/liter",
+        "perjalanan": "Sekali Jalan",
+        "liter": "0,05 liter",
+        "biaya": "Rp500",
+        "cocok": true
+      }
+    }
+  ]
+}

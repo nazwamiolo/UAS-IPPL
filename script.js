@@ -1,47 +1,118 @@
 /**
  * Estimasi Biaya BBM - Interaksi & validasi sisi klien
  *
- * Catatan: PHP tetap memvalidasi ulang semua input di server.
- * JavaScript di sini membuat pengalaman pengguna lebih cepat
- * (pesan error langsung tampil tanpa memuat ulang halaman).
+ * PHP tetap memvalidasi ulang semua input di server dengan aturan yang sama.
+ * JavaScript di sini membuat pengalaman pengguna lebih cepat: pesan error
+ * langsung tampil tanpa memuat ulang halaman, konsumsi terisi otomatis,
+ * harga dipratinjau dalam format Rupiah, dan reset mengembalikan kondisi awal.
  */
 
 (function () {
     'use strict';
 
-    var form = document.getElementById('bbm-form');
-    if (!form) {
-        return;
-    }
-
-    var vehicleSelect = document.getElementById('vehicle');
-    var distanceInput = document.getElementById('distance');
-    var consumptionInput = document.getElementById('consumption');
-    var priceInput = document.getElementById('price');
-    var pricePreview = document.getElementById('price-preview');
-    var resetButton = document.getElementById('reset-btn');
-    var resultSection = document.getElementById('hasil');
-
-    var fields = {
-        vehicle: vehicleSelect,
-        distance: distanceInput,
-        consumption: consumptionInput,
-        price: priceInput
-    };
+    var JARAK_MIN = 1;
+    var JARAK_MAX = 1000;
+    var NAMA_MAKS = 60;
 
     // ------------------------------------------------------------
-    // Utilitas
+    // Utilitas validasi (aturan sama dengan lib/functions.php)
     // ------------------------------------------------------------
+    function readNumber(input) {
+        var raw = input.value.trim();
+        if (raw === '') {
+            return null;
+        }
 
-    /** Ambil pesan error yang sudah dirender PHP untuk suatu field. */
-    function getErrorElement(name) {
-        return form.querySelector('.field-error[data-error-for="' + name + '"]');
+        // Tolak format yang bukan angka biasa (mis. "1e5" atau teks)
+        if (!/^-?(\d+(\.\d+)?|\.\d+)$/.test(raw)) {
+            return NaN;
+        }
+
+        return Number(raw);
     }
 
-    /** Tampilkan / sembunyikan pesan error pada field. */
-    function setError(name, message) {
-        var input = fields[name];
-        var errorEl = getErrorElement(name);
+    function pesanNama(raw) {
+        var nilai = raw.trim();
+        if (nilai === '') {
+            return 'Nama kendaraan wajib diisi.';
+        }
+        if (Array.from(nilai).length > NAMA_MAKS) {
+            return 'Nama kendaraan maksimal ' + NAMA_MAKS + ' karakter.';
+        }
+        return '';
+    }
+
+    function pesanJarak(input) {
+        var raw = input.value.trim();
+        if (raw === '') {
+            return 'Jarak perjalanan wajib diisi.';
+        }
+
+        var angka = readNumber(input);
+        if (angka === null || Number.isNaN(angka)) {
+            return 'Jarak harus berupa angka yang valid.';
+        }
+        if (angka < JARAK_MIN) {
+            return 'Jarak perjalanan minimal 1 km.';
+        }
+        if (angka > JARAK_MAX) {
+            return 'Jarak perjalanan maksimal 1.000 km.';
+        }
+        return '';
+    }
+
+    function pesanKonsumsi(input) {
+        var raw = input.value.trim();
+        if (raw === '') {
+            return 'Konsumsi BBM wajib diisi.';
+        }
+
+        var angka = readNumber(input);
+        if (angka === null || Number.isNaN(angka)) {
+            return 'Konsumsi BBM harus berupa angka yang valid.';
+        }
+        if (angka <= 0) {
+            return 'Konsumsi BBM harus lebih besar dari 0 km/liter.';
+        }
+        return '';
+    }
+
+    function pesanHarga(input) {
+        var raw = input.value.trim();
+        if (raw === '') {
+            return 'Harga BBM per liter wajib diisi.';
+        }
+
+        var angka = readNumber(input);
+        if (angka === null || Number.isNaN(angka)) {
+            return 'Harga BBM harus berupa angka yang valid.';
+        }
+        if (angka <= 0) {
+            return 'Harga BBM harus lebih besar dari 0.';
+        }
+        return '';
+    }
+
+    function formatRibuan(value) {
+        return 'Rp' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value);
+    }
+
+    // ------------------------------------------------------------
+    // Utilitas tampilan error & pratinjau harga
+    // ------------------------------------------------------------
+    function getFieldContainer(form, name) {
+        var errorEl = form.querySelector('.field-error[data-error-for="' + name + '"]');
+        if (errorEl) {
+            return errorEl.closest('.field');
+        }
+
+        var input = form.querySelector('[name="' + name + '"]');
+        return input ? input.closest('.field') : null;
+    }
+
+    function setError(form, fields, name, message) {
+        var input = fields[name] || null;
+        var errorEl = form.querySelector('.field-error[data-error-for="' + name + '"]');
 
         if (input) {
             input.classList.toggle('is-invalid', Boolean(message));
@@ -52,14 +123,14 @@
             if (!message) {
                 return;
             }
-            // Buat elemen error baru jika belum ada
             errorEl = document.createElement('p');
             errorEl.className = 'field-error';
             errorEl.setAttribute('data-error-for', name);
             errorEl.setAttribute('role', 'alert');
 
-            if (input && input.closest('.field')) {
-                input.closest('.field').appendChild(errorEl);
+            var container = getFieldContainer(form, name);
+            if (container) {
+                container.appendChild(errorEl);
             }
         }
 
@@ -67,37 +138,26 @@
         errorEl.hidden = !message;
     }
 
-    /** Hapus seluruh pesan error. */
-    function clearErrors() {
+    function clearErrors(form, fields) {
         Object.keys(fields).forEach(function (name) {
-            setError(name, '');
+            setError(form, fields, name, '');
         });
     }
 
-    /** Format angka gaya Indonesia untuk pratinjau harga. */
-    function formatRibuan(value) {
-        return 'Rp' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value);
+    function setFormAlert(form, show) {
+        var alertEl = form.querySelector('.js-form-alert');
+        if (alertEl) {
+            alertEl.hidden = !show;
+        }
     }
 
-    /** Baca nilai angka; kembalikan null jika kosong / bukan angka. */
-    function readNumber(input) {
-        var raw = input.value.trim();
-        if (raw === '') {
-            return null;
+    function refreshFormAlert(form) {
+        if (!form.querySelector('.is-invalid')) {
+            setFormAlert(form, false);
         }
-
-        // Tolak format yang bukan angka biasa (mis. "10.000" atau "1e5")
-        if (!/^-?(\d+(\.\d+)?|\.\d+)$/.test(raw)) {
-            return NaN;
-        }
-
-        return Number(raw);
     }
 
-    // ------------------------------------------------------------
-    // Pratinjau harga BBM dalam format Rupiah
-    // ------------------------------------------------------------
-    function updatePricePreview() {
+    function updatePricePreview(priceInput, pricePreview) {
         if (!pricePreview) {
             return;
         }
@@ -110,147 +170,306 @@
         }
     }
 
-    // ------------------------------------------------------------
-    // Konsumsi BBM otomatis mengikuti pilihan kendaraan
-    // ------------------------------------------------------------
-    function applyVehicleConsumption() {
-        var option = vehicleSelect.options[vehicleSelect.selectedIndex];
-        var value = option ? option.getAttribute('data-consumption') : '';
-
-        if (option && option.value === 'lainnya') {
-            // Kendaraan lainnya: pengguna mengisi konsumsi manual
-            consumptionInput.value = '';
-        } else if (value !== null && value !== '') {
-            consumptionInput.value = value;
+    function scrollToSection(section) {
+        if (!section) {
+            return;
         }
-
-        setError('consumption', '');
-        setError('vehicle', '');
-    }
-
-    // ------------------------------------------------------------
-    // Validasi lengkap sebelum form dikirim ke PHP
-    // ------------------------------------------------------------
-    function validateForm() {
-        clearErrors();
-
-        var isValid = true;
-        var firstInvalid = null;
-
-        function fail(name, message) {
-            setError(name, message);
-            isValid = false;
-            if (!firstInvalid) {
-                firstInvalid = fields[name];
-            }
-        }
-
-        // Kendaraan
-        if (!vehicleSelect.value) {
-            fail('vehicle', 'Silakan pilih jenis kendaraan.');
-        }
-
-        // Jarak
-        var distance = readNumber(distanceInput);
-        if (distanceInput.value.trim() === '') {
-            fail('distance', 'Jarak perjalanan wajib diisi.');
-        } else if (distance === null || Number.isNaN(distance)) {
-            fail('distance', 'Jarak harus berupa angka yang valid.');
-        } else if (distance <= 0) {
-            fail('distance', 'Jarak harus lebih besar dari 0 km.');
-        }
-
-        // Konsumsi BBM
-        var consumption = readNumber(consumptionInput);
-        if (consumptionInput.value.trim() === '') {
-            fail('consumption', 'Konsumsi BBM wajib diisi.');
-        } else if (consumption === null || Number.isNaN(consumption)) {
-            fail('consumption', 'Konsumsi BBM harus berupa angka yang valid.');
-        } else if (consumption <= 0) {
-            fail('consumption', 'Konsumsi BBM harus lebih besar dari 0 km/liter.');
-        }
-
-        // Harga BBM
-        var price = readNumber(priceInput);
-        if (priceInput.value.trim() === '') {
-            fail('price', 'Harga BBM per liter wajib diisi.');
-        } else if (price === null || Number.isNaN(price)) {
-            fail('price', 'Harga BBM harus berupa angka yang valid.');
-        } else if (price <= 0) {
-            fail('price', 'Harga BBM harus lebih besar dari 0.');
-        }
-
-        if (!isValid && firstInvalid) {
-            firstInvalid.focus();
-            firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-
-        return isValid;
-    }
-
-    // ------------------------------------------------------------
-    // Event listener
-    // ------------------------------------------------------------
-    vehicleSelect.addEventListener('change', applyVehicleConsumption);
-
-    priceInput.addEventListener('input', updatePricePreview);
-
-    // Hapus error suatu field saat pengguna mulai memperbaikinya
-    Object.keys(fields).forEach(function (name) {
-        var input = fields[name];
-        var eventName = input.tagName === 'SELECT' ? 'change' : 'input';
-
-        input.addEventListener(eventName, function () {
-            if (input.classList.contains('is-invalid')) {
-                setError(name, '');
-            }
-        });
-    });
-
-    form.addEventListener('submit', function (event) {
-        if (!validateForm()) {
-            event.preventDefault();
-        }
-    });
-
-    // Reset: kosongkan isian dan hilangkan hasil perhitungan
-    if (resetButton) {
-        resetButton.addEventListener('click', function (event) {
-            event.preventDefault();
-
-            vehicleSelect.value = 'matic';
-            distanceInput.value = '';
-            consumptionInput.value =
-                vehicleSelect.options[vehicleSelect.selectedIndex].getAttribute('data-consumption') || '45';
-            priceInput.value = '';
-            priceInput.defaultValue = '';
-            distanceInput.defaultValue = '';
-
-            var tripSekali = document.getElementById('trip-sekali');
-            if (tripSekali) {
-                tripSekali.checked = true;
-            }
-
-            clearErrors();
-            updatePricePreview();
-
-            if (resultSection) {
-                resultSection.remove();
-                resultSection = null;
-            }
-
-            distanceInput.focus();
-        });
-    }
-
-    // Inisialisasi tampilan awal
-    updatePricePreview();
-
-    // Saat halaman dimuat dengan hasil dari PHP, arahkan fokus ke hasil
-    if (resultSection) {
         window.setTimeout(function () {
-            resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            resultSection.focus({ preventScroll: true });
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            section.focus({ preventScroll: true });
         }, 250);
     }
+
+    // ============================================================
+    // FITUR 1 - Kalkulator Estimasi Biaya BBM
+    // ============================================================
+    var calcForm = document.getElementById('bbm-form');
+
+    if (calcForm) {
+        (function initCalculator(form) {
+            var fields = {
+                name: document.getElementById('name'),
+                vehicle: document.getElementById('vehicle'),
+                distance: document.getElementById('distance'),
+                consumption: document.getElementById('consumption'),
+                price: document.getElementById('price')
+            };
+            var pricePreview = document.getElementById('price-preview');
+            var resetButton = document.getElementById('reset-btn');
+            var resultSection = document.getElementById('hasil');
+
+            function applyVehicleConsumption() {
+                var option = fields.vehicle.options[fields.vehicle.selectedIndex];
+                var value = option ? option.getAttribute('data-consumption') : '';
+
+                if (option && option.value === 'lainnya') {
+                    fields.consumption.value = '';
+                } else if (value !== null && value !== '') {
+                    fields.consumption.value = value;
+                }
+
+                setError(form, fields, 'consumption', '');
+                setError(form, fields, 'vehicle', '');
+                refreshFormAlert(form);
+            }
+
+            function validateForm() {
+                clearErrors(form, fields);
+                setFormAlert(form, false);
+
+                var isValid = true;
+                var firstInvalid = null;
+
+                function fail(name, message) {
+                    if (!message) {
+                        return;
+                    }
+                    setError(form, fields, name, message);
+                    isValid = false;
+                    if (!firstInvalid && fields[name]) {
+                        firstInvalid = fields[name];
+                    }
+                }
+
+                if (!fields.vehicle.value) {
+                    fail('vehicle', 'Silakan pilih jenis kendaraan.');
+                }
+
+                fail('name', pesanNama(fields.name.value));
+                fail('distance', pesanJarak(fields.distance));
+                fail('consumption', pesanKonsumsi(fields.consumption));
+                fail('price', pesanHarga(fields.price));
+
+                if (!isValid) {
+                    setFormAlert(form, true);
+                    if (firstInvalid) {
+                        firstInvalid.focus();
+                        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+
+                return isValid;
+            }
+
+            fields.vehicle.addEventListener('change', applyVehicleConsumption);
+            fields.price.addEventListener('input', function () {
+                updatePricePreview(fields.price, pricePreview);
+            });
+
+            Object.keys(fields).forEach(function (name) {
+                var input = fields[name];
+                var eventName = input.tagName === 'SELECT' ? 'change' : 'input';
+
+                input.addEventListener(eventName, function () {
+                    if (input.classList.contains('is-invalid')) {
+                        setError(form, fields, name, '');
+                    }
+                    refreshFormAlert(form);
+                });
+            });
+
+            form.addEventListener('submit', function (event) {
+                if (!validateForm()) {
+                    event.preventDefault();
+                }
+            });
+
+            // Reset: kosongkan isian, kembalikan bawaan, hilangkan hasil
+            if (resetButton) {
+                resetButton.addEventListener('click', function (event) {
+                    event.preventDefault();
+
+                    fields.name.value = '';
+                    fields.vehicle.value = 'matic';
+                    fields.distance.value = '';
+                    fields.distance.defaultValue = '';
+                    fields.consumption.value =
+                        fields.vehicle.options[fields.vehicle.selectedIndex].getAttribute('data-consumption') || '45';
+                    fields.price.value = '';
+                    fields.price.defaultValue = '';
+
+                    var tripSekali = document.getElementById('trip-sekali');
+                    if (tripSekali) {
+                        tripSekali.checked = true;
+                    }
+
+                    clearErrors(form, fields);
+                    setFormAlert(form, false);
+                    updatePricePreview(fields.price, pricePreview);
+
+                    if (resultSection) {
+                        resultSection.remove();
+                        resultSection = null;
+                    }
+
+                    fields.distance.focus();
+                });
+            }
+
+            updatePricePreview(fields.price, pricePreview);
+            scrollToSection(resultSection);
+        })(calcForm);
+    }
+
+    // ============================================================
+    // FITUR 3 - Perbandingan Dua Kendaraan
+    // ============================================================
+    var compareForm = document.getElementById('compare-form');
+
+    if (compareForm) {
+        (function initCompare(form) {
+            var fields = {
+                name_a: document.getElementById('name_a'),
+                vehicle_a: document.getElementById('vehicle_a'),
+                consumption_a: document.getElementById('consumption_a'),
+                name_b: document.getElementById('name_b'),
+                vehicle_b: document.getElementById('vehicle_b'),
+                consumption_b: document.getElementById('consumption_b'),
+                distance: document.getElementById('distance'),
+                price: document.getElementById('price')
+            };
+            var pricePreview = document.getElementById('price-preview');
+            var resetButton = document.getElementById('compare-reset-btn');
+            var resultSection = document.getElementById('hasil-perbandingan');
+
+            function applyConsumption(sisi) {
+                var select = fields['vehicle_' + sisi];
+                var consumption = fields['consumption_' + sisi];
+                var option = select.options[select.selectedIndex];
+                var value = option ? option.getAttribute('data-consumption') : '';
+
+                if (option && option.value === 'lainnya') {
+                    consumption.value = '';
+                } else if (value !== null && value !== '') {
+                    consumption.value = value;
+                }
+
+                setError(form, fields, 'consumption_' + sisi, '');
+                setError(form, fields, 'vehicle_' + sisi, '');
+                refreshFormAlert(form);
+            }
+
+            function validateForm() {
+                clearErrors(form, fields);
+                setFormAlert(form, false);
+
+                var isValid = true;
+                var firstInvalid = null;
+
+                function fail(name, message) {
+                    if (!message) {
+                        return;
+                    }
+                    setError(form, fields, name, message);
+                    isValid = false;
+                    if (!firstInvalid && fields[name]) {
+                        firstInvalid = fields[name];
+                    }
+                }
+
+                ['a', 'b'].forEach(function (sisi) {
+                    var label = 'Kendaraan ' + sisi.toUpperCase() + ': ';
+
+                    if (!fields['vehicle_' + sisi].value) {
+                        fail('vehicle_' + sisi, label + 'Silakan pilih jenis kendaraan.');
+                    }
+                    fail('name_' + sisi, pesanNama(fields['name_' + sisi].value) ? label + pesanNama(fields['name_' + sisi].value) : '');
+                    var errKonsumsi = pesanKonsumsi(fields['consumption_' + sisi]);
+                    fail('consumption_' + sisi, errKonsumsi ? label + errKonsumsi : '');
+                });
+
+                fail('distance', pesanJarak(fields.distance));
+                fail('price', pesanHarga(fields.price));
+
+                if (!isValid) {
+                    setFormAlert(form, true);
+                    if (firstInvalid) {
+                        firstInvalid.focus();
+                        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+
+                return isValid;
+            }
+
+            fields.vehicle_a.addEventListener('change', function () {
+                applyConsumption('a');
+            });
+            fields.vehicle_b.addEventListener('change', function () {
+                applyConsumption('b');
+            });
+            fields.price.addEventListener('input', function () {
+                updatePricePreview(fields.price, pricePreview);
+            });
+
+            Object.keys(fields).forEach(function (name) {
+                var input = fields[name];
+                var eventName = input.tagName === 'SELECT' ? 'change' : 'input';
+
+                input.addEventListener(eventName, function () {
+                    if (input.classList.contains('is-invalid')) {
+                        setError(form, fields, name, '');
+                    }
+                    refreshFormAlert(form);
+                });
+            });
+
+            form.addEventListener('submit', function (event) {
+                if (!validateForm()) {
+                    event.preventDefault();
+                }
+            });
+
+            if (resetButton) {
+                resetButton.addEventListener('click', function (event) {
+                    event.preventDefault();
+
+                    fields.name_a.value = '';
+                    fields.vehicle_a.value = 'matic';
+                    fields.consumption_a.value =
+                        fields.vehicle_a.options[fields.vehicle_a.selectedIndex].getAttribute('data-consumption') || '45';
+                    fields.name_b.value = '';
+                    fields.vehicle_b.value = 'bebek';
+                    fields.consumption_b.value =
+                        fields.vehicle_b.options[fields.vehicle_b.selectedIndex].getAttribute('data-consumption') || '55';
+                    fields.distance.value = '';
+                    fields.distance.defaultValue = '';
+                    fields.price.value = '';
+                    fields.price.defaultValue = '';
+
+                    var tripSekali = document.getElementById('banding-trip-sekali');
+                    if (tripSekali) {
+                        tripSekali.checked = true;
+                    }
+
+                    clearErrors(form, fields);
+                    setFormAlert(form, false);
+                    updatePricePreview(fields.price, pricePreview);
+
+                    if (resultSection) {
+                        resultSection.remove();
+                        resultSection = null;
+                    }
+
+                    fields.name_a.focus();
+                });
+            }
+
+            updatePricePreview(fields.price, pricePreview);
+            scrollToSection(resultSection);
+        })(compareForm);
+    }
+
+    // ============================================================
+    // Konfirmasi aksi hapus (form dengan atribut data-confirm)
+    // ============================================================
+    var confirmForms = document.querySelectorAll('form[data-confirm]');
+    Array.prototype.forEach.call(confirmForms, function (confirmForm) {
+        confirmForm.addEventListener('submit', function (event) {
+            var message = confirmForm.getAttribute('data-confirm');
+            if (message && !window.confirm(message)) {
+                event.preventDefault();
+            }
+        });
+    });
 })();
