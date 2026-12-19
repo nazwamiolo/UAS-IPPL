@@ -56,32 +56,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $formError = 'Sesi formulir tidak valid atau sudah berakhir. Muat ulang halaman lalu coba lagi.';
     }
 
-    $vNama        = validasi_nama_kendaraan($form['name']);
-    $vKendaraan   = validasi_jenis_kendaraan($form['vehicle']);
-    $vJarak       = validasi_jarak($form['distance']);
-    $vPerjalanan  = validasi_perjalanan($form['trip']);
-    $vKonsumsi    = validasi_konsumsi($form['consumption']);
-    $vHarga       = validasi_harga($form['price']);
+    // Satu fungsi menangani validasi dan perhitungan (fungsi yang diuji UAS).
+    $estimasi = hitungEstimasiBBM($form);
+    $errors   = $estimasi['errors'];
 
-    $errors = [
-        'name'        => $vNama['error'],
-        'vehicle'     => $vKendaraan['error'],
-        'distance'    => $vJarak['error'],
-        'trip'        => $vPerjalanan['error'],
-        'consumption' => $vKonsumsi['error'],
-        'price'       => $vHarga['error'],
-    ];
-    $errors = array_filter($errors, static fn ($pesan): bool => $pesan !== null);
-
-    if ($errors === [] && $formError === '') {
-        $result = hitung_perjalanan([
-            'name'        => $vNama['value'],
-            'vehicle'     => $vKendaraan['value'],
-            'trip'        => $vPerjalanan['value'],
-            'distance'    => $vJarak['value'],
-            'consumption' => $vKonsumsi['value'],
-            'price'       => $vHarga['value'],
-        ]);
+    if ($estimasi['valid'] && $formError === '') {
+        $result = $estimasi['result'];
 
         // Tombol "Simpan ke Riwayat" mengirim action=simpan.
         if ($action === 'simpan') {

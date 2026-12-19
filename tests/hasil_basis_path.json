@@ -1,0 +1,208 @@
+{
+  "executed_at": "2026-12-19T13:13:28.199Z",
+  "base_url": "http://127.0.0.1:8010",
+  "browser": "Chrome/158.0.8127.108",
+  "method": "Node.js + Chrome DevTools Protocol: semua kolom diisi lewat DOM, form dikirim dengan HTMLFormElement.submit() agar validasi JavaScript tidak menghentikan request, hasil dibaca dari halaman yang dirender server, lalu screenshot diambil per jalur.",
+  "vertex_count": 18,
+  "edge_count": 28,
+  "predicate_count": 11,
+  "cyclomatic_complexity": 12,
+  "cases": [
+    {
+      "jalur": 1,
+      "nodes": "N1 → N2 → N3(F) → N5(F) → N7(F) → N6(F) → N7(F) → N8(F) → N9(F) → N10(F) → N11(F) → N12(F) → N13 → N14(F) → N16 → N17 → N18",
+      "cabang": "Semua kondisi valid; perjalanan sekali jalan",
+      "input": "Basis Path, Motor Matic, 60 km, 40 km/liter, Rp10.000, Sekali Jalan",
+      "expected": "Diterima. Jarak total 60 km; kebutuhan BBM 1,5 liter; total biaya Rp15.000.",
+      "actual": "Diterima. Jarak total 60 km; kebutuhan BBM 1,5 liter; total biaya Rp15.000.",
+      "status": "Lulus",
+      "screenshot": "bukti-pengujian-uas/jalur-1.png",
+      "checks": {
+        "jarakTotal": "60 km",
+        "konsumsi": "40 km/liter",
+        "perjalanan": "Sekali Jalan",
+        "liter": "1,5 liter",
+        "biaya": "Rp15.000",
+        "cocok": true
+      }
+    },
+    {
+      "jalur": 2,
+      "nodes": "N1 → N2 → N3(F) → N5(F) → N7(F) → N6(F) → N7(F) → N8(F) → N9(F) → N10(F) → N11(F) → N12(F) → N13 → N14(T) → N15 → N16 → N17 → N18",
+      "cabang": "Kondisi perjalanan = pulang (true)",
+      "input": "Basis Path, Motor Matic, 60 km, 40 km/liter, Rp10.000, Pulang-Pergi",
+      "expected": "Diterima. Jarak total 120 km; kebutuhan BBM 3 liter; total biaya Rp30.000.",
+      "actual": "Diterima. Jarak total 120 km; kebutuhan BBM 3 liter; total biaya Rp30.000.",
+      "status": "Lulus",
+      "screenshot": "bukti-pengujian-uas/jalur-2.png",
+      "checks": {
+        "jarakTotal": "120 km",
+        "konsumsi": "40 km/liter",
+        "perjalanan": "Pulang-Pergi",
+        "liter": "3 liter",
+        "biaya": "Rp30.000",
+        "cocok": true
+      }
+    },
+    {
+      "jalur": 3,
+      "nodes": "N1 → N2 → N3(T) → N18",
+      "cabang": "nama kosong (true)",
+      "input": "Nama kosong, Motor Matic, 60 km, 40 km/liter, Rp10.000, Sekali Jalan",
+      "expected": "Ditolak dengan pesan \"Nama kendaraan wajib diisi.\"",
+      "actual": "Ditolak. Pesan pada kolom name: \"Nama kendaraan wajib diisi.\". Hasil perhitungan tidak ditampilkan.",
+      "status": "Lulus",
+      "screenshot": "bukti-pengujian-uas/jalur-3.png",
+      "checks": {
+        "pesanAktual": "Nama kendaraan wajib diisi.",
+        "pesanDiharapkan": "Nama kendaraan wajib diisi.",
+        "cocok": true,
+        "hasilTidakTampil": true
+      }
+    },
+    {
+      "jalur": 4,
+      "nodes": "N1 → N2 → N3(F) → N4(T) → N18",
+      "cabang": "panjang nama > 60 karakter (true)",
+      "input": "Nama 61 karakter, Motor Matic, 60 km, 40 km/liter, Rp10.000, Sekali Jalan",
+      "expected": "Ditolak dengan pesan \"Nama kendaraan maksimal 60 karakter.\"",
+      "actual": "Ditolak. Pesan pada kolom name: \"Nama kendaraan maksimal 60 karakter.\". Hasil perhitungan tidak ditampilkan.",
+      "status": "Lulus",
+      "screenshot": "bukti-pengujian-uas/jalur-4.png",
+      "checks": {
+        "pesanAktual": "Nama kendaraan maksimal 60 karakter.",
+        "pesanDiharapkan": "Nama kendaraan maksimal 60 karakter.",
+        "cocok": true,
+        "hasilTidakTampil": true
+      }
+    },
+    {
+      "jalur": 5,
+      "nodes": "N1 → N2 → N3(F) → N4(F) → N5(T) → N18",
+      "cabang": "jenis kendaraan tidak dikenal (true)",
+      "input": "Basis Path, jenis kendaraan \"kapal\", 60 km, 40 km/liter, Rp10.000, Sekali Jalan",
+      "expected": "Ditolak dengan pesan \"Silakan pilih jenis kendaraan.\"",
+      "actual": "Ditolak. Pesan pada kolom vehicle: \"Silakan pilih jenis kendaraan.\". Hasil perhitungan tidak ditampilkan.",
+      "status": "Lulus",
+      "screenshot": "bukti-pengujian-uas/jalur-5.png",
+      "checks": {
+        "pesanAktual": "Silakan pilih jenis kendaraan.",
+        "pesanDiharapkan": "Silakan pilih jenis kendaraan.",
+        "cocok": true,
+        "hasilTidakTampil": true
+      }
+    },
+    {
+      "jalur": 6,
+      "nodes": "N1 → N2 → N3(F) → N5(F) → N7(F) → N6(T) → N18",
+      "cabang": "jarak kosong (true)",
+      "input": "Basis Path, Motor Matic, jarak kosong, 40 km/liter, Rp10.000, Sekali Jalan",
+      "expected": "Ditolak dengan pesan \"Jarak perjalanan wajib diisi.\"",
+      "actual": "Ditolak. Pesan pada kolom distance: \"Jarak perjalanan wajib diisi.\". Hasil perhitungan tidak ditampilkan.",
+      "status": "Lulus",
+      "screenshot": "bukti-pengujian-uas/jalur-6.png",
+      "checks": {
+        "pesanAktual": "Jarak perjalanan wajib diisi.",
+        "pesanDiharapkan": "Jarak perjalanan wajib diisi.",
+        "cocok": true,
+        "hasilTidakTampil": true
+      }
+    },
+    {
+      "jalur": 7,
+      "nodes": "N1 → N2 → N3(F) → N4(F) → N5(F) → N6(F) → N7(T) → N18",
+      "cabang": "jarak bukan angka (true)",
+      "input": "Basis Path, Motor Matic, jarak \"abc\", 40 km/liter, Rp10.000, Sekali Jalan",
+      "expected": "Ditolak dengan pesan \"Jarak harus berupa angka yang valid.\"",
+      "actual": "Ditolak. Pesan pada kolom distance: \"Jarak harus berupa angka yang valid.\". Hasil perhitungan tidak ditampilkan.",
+      "status": "Lulus",
+      "screenshot": "bukti-pengujian-uas/jalur-7.png",
+      "checks": {
+        "pesanAktual": "Jarak harus berupa angka yang valid.",
+        "pesanDiharapkan": "Jarak harus berupa angka yang valid.",
+        "cocok": true,
+        "hasilTidakTampil": true
+      }
+    },
+    {
+      "jalur": 8,
+      "nodes": "N1 → N2 → N3(F) → N4(F) → N5(F) → N6(F) → N7(F) → N8(T) → N18",
+      "cabang": "jarak < 1 km (true)",
+      "input": "Basis Path, Motor Matic, 0 km, 40 km/liter, Rp10.000, Sekali Jalan",
+      "expected": "Ditolak dengan pesan \"Jarak perjalanan minimal 1 km.\"",
+      "actual": "Ditolak. Pesan pada kolom distance: \"Jarak perjalanan minimal 1 km.\". Hasil perhitungan tidak ditampilkan.",
+      "status": "Lulus",
+      "screenshot": "bukti-pengujian-uas/jalur-8.png",
+      "checks": {
+        "pesanAktual": "Jarak perjalanan minimal 1 km.",
+        "pesanDiharapkan": "Jarak perjalanan minimal 1 km.",
+        "cocok": true,
+        "hasilTidakTampil": true
+      }
+    },
+    {
+      "jalur": 9,
+      "nodes": "N1 → N2 → N3(F) → N4(F) → N5(F) → N6(F) → N7(F) → N8(F) → N9(T) → N18",
+      "cabang": "jarak > 1.000 km (true)",
+      "input": "Basis Path, Motor Matic, 1001 km, 40 km/liter, Rp10.000, Sekali Jalan",
+      "expected": "Ditolak dengan pesan \"Jarak perjalanan maksimal 1.000 km.\"",
+      "actual": "Ditolak. Pesan pada kolom distance: \"Jarak perjalanan maksimal 1.000 km.\". Hasil perhitungan tidak ditampilkan.",
+      "status": "Lulus",
+      "screenshot": "bukti-pengujian-uas/jalur-9.png",
+      "checks": {
+        "pesanAktual": "Jarak perjalanan maksimal 1.000 km.",
+        "pesanDiharapkan": "Jarak perjalanan maksimal 1.000 km.",
+        "cocok": true,
+        "hasilTidakTampil": true
+      }
+    },
+    {
+      "jalur": 10,
+      "nodes": "N1 → N2 → N3(F) → N4(F) → N5(F) → N6(F) → N7(F) → N8(F) → N9(F) → N10(T) → N18",
+      "cabang": "jenis perjalanan tidak dikirim (true)",
+      "input": "Basis Path, Motor Matic, 60 km, 40 km/liter, Rp10.000, tanpa pilihan perjalanan",
+      "expected": "Ditolak dengan pesan \"Silakan pilih jenis perjalanan.\"",
+      "actual": "Ditolak. Pesan pada kolom trip: \"Silakan pilih jenis perjalanan.\". Hasil perhitungan tidak ditampilkan.",
+      "status": "Lulus",
+      "screenshot": "bukti-pengujian-uas/jalur-10.png",
+      "checks": {
+        "pesanAktual": "Silakan pilih jenis perjalanan.",
+        "pesanDiharapkan": "Silakan pilih jenis perjalanan.",
+        "cocok": true,
+        "hasilTidakTampil": true
+      }
+    },
+    {
+      "jalur": 11,
+      "nodes": "N1 → N2 → N3(F) → N4(F) → N5(F) → N6(F) → N7(F) → N8(F) → N9(F) → N10(F) → N11(T) → N18",
+      "cabang": "konsumsi BBM tidak valid (true)",
+      "input": "Basis Path, Motor Matic, 60 km, konsumsi 0 km/liter, Rp10.000, Sekali Jalan",
+      "expected": "Ditolak dengan pesan \"Konsumsi BBM harus lebih besar dari 0 km/liter.\"",
+      "actual": "Ditolak. Pesan pada kolom consumption: \"Konsumsi BBM harus lebih besar dari 0 km/liter.\". Hasil perhitungan tidak ditampilkan.",
+      "status": "Lulus",
+      "screenshot": "bukti-pengujian-uas/jalur-11.png",
+      "checks": {
+        "pesanAktual": "Konsumsi BBM harus lebih besar dari 0 km/liter.",
+        "pesanDiharapkan": "Konsumsi BBM harus lebih besar dari 0 km/liter.",
+        "cocok": true,
+        "hasilTidakTampil": true
+      }
+    },
+    {
+      "jalur": 12,
+      "nodes": "N1 → N2 → N3(F) → N4(F) → N5(F) → N6(F) → N7(F) → N8(F) → N9(F) → N10(F) → N11(F) → N12(T) → N18",
+      "cabang": "harga BBM tidak valid (true)",
+      "input": "Basis Path, Motor Matic, 60 km, 40 km/liter, harga Rp0, Sekali Jalan",
+      "expected": "Ditolak dengan pesan \"Harga BBM harus lebih besar dari 0.\"",
+      "actual": "Ditolak. Pesan pada kolom price: \"Harga BBM harus lebih besar dari 0.\". Hasil perhitungan tidak ditampilkan.",
+      "status": "Lulus",
+      "screenshot": "bukti-pengujian-uas/jalur-12.png",
+      "checks": {
+        "pesanAktual": "Harga BBM harus lebih besar dari 0.",
+        "pesanDiharapkan": "Harga BBM harus lebih besar dari 0.",
+        "cocok": true,
+        "hasilTidakTampil": true
+      }
+    }
+  ]
+}

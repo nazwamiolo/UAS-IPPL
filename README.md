@@ -144,6 +144,10 @@ estimasi-biaya-bbm/
 ├── riwayat_detail.php     # Fitur 2: detail, ubah nama kendaraan, hapus (Read/Update/Delete)
 ├── bandingkan.php         # Fitur 3: perbandingan dua kendaraan
 ├── pengujian.php          # Dokumentasi BVA + hasil aktual + tautan cepat uji
+├── DOKUMENTASI_UAS.md     # Basis Path Testing: CFG, Cyclomatic Complexity, jalur, hasil
+├── LAPORAN_UAS.md         # Laporan UAS siap konversi PDF
+├── bukti-pengujian-uas/   # Screenshot jalur-1.png s.d. jalur-12.png
+├── dokumentasi-ai/        # Salinan sesi Freebuff yang disamarkan
 ├── style.css              # Seluruh tampilan, tema emerald, responsif
 ├── script.js              # Validasi klien, autofill, pratinjau, reset, konfirmasi hapus
 ├── config/
@@ -152,13 +156,15 @@ estimasi-biaya-bbm/
 │   └── schema.sql         # Skema database & tabel untuk impor manual
 ├── lib/
 │   ├── database.php       # Koneksi PDO + CRUD riwayat_perhitungan
-│   └── functions.php      # Sesi, CSRF, flash, format, validasi, hitung_perjalanan()
+│   └── functions.php      # Sesi, CSRF, flash, format, validasi, hitungEstimasiBBM(), hitung_perjalanan()
 ├── partials/
 │   ├── header.php         # Head, header, navigasi, wadah notifikasi
 │   └── footer.php         # Footer + pemuatan script.js
 ├── tests/
-│   ├── bva-ui-test.js     # Skrip pengujian BVA melalui antarmuka (headless Chrome)
-│   └── hasil_bva.json     # Hasil aktual eksekusi BVA (dibaca oleh pengujian.php)
+│   ├── bva-ui-test.js          # Skrip pengujian BVA melalui antarmuka (headless Chrome)
+│   ├── hasil_bva.json          # Hasil aktual eksekusi BVA (dibaca oleh pengujian.php)
+│   ├── basis-path-ui-test.js   # Skrip pengujian 12 jalur Basis Path melalui antarmuka
+│   └── hasil_basis_path.json   # Hasil aktual eksekusi Basis Path
 └── README.md              # Dokumentasi ini
 ```
 
@@ -326,6 +332,28 @@ Selain tiga kasus BVA, validasi backend juga diuji langsung dengan POST (tanpa J
 - Nama kosong → ditolak dengan pesan wajib diisi.
 - Nama berisi `<script>` → ditampilkan sebagai teks (ter-escape), bukan dijalankan.
 
+## 12A. Pengujian Basis Path Testing (UAS)
+
+Fungsi yang diuji: `hitungEstimasiBBM()` di `lib/functions.php` baris 384–462. Fungsi ini menggabungkan validasi dan perhitungan estimasi biaya BBM dan dipanggil oleh `index.php`.
+
+- Jumlah node (N) = 18, edge (E) = 28, predicate node = 11, P = 1.
+- Cyclomatic Complexity: `28 - 18 + 2(1) = 12` dan `11 + 1 = 12`.
+- Jalur independen = 12, semuanya dapat dijalankan.
+- Hasil pengujian nyata melalui antarmuka: **12 Lulus, 0 Gagal**. Screenshot ada di `bukti-pengujian-uas/jalur-1.png` s.d. `jalur-12.png`.
+- Detail analisis: `DOKUMENTASI_UAS.md`. Laporan: `LAPORAN_UAS.md`. Hasil mentah: `tests/hasil_basis_path.json`.
+
+Cara menjalankan ulang:
+
+```bash
+# terminal 1, dari folder proyek
+php -S 127.0.0.1:8010 -t .
+
+# terminal 2, dari folder proyek
+node tests/basis-path-ui-test.js
+```
+
+Skrip menulis ulang `tests/hasil_basis_path.json` dan seluruh screenshot bukti.
+
 ## 13. Pemeriksaan Akhir
 
 Pemeriksaan aktual yang sudah dilakukan pada lingkungan pengembangan (PHP 8.3.33, MySQL 8.4.3, Chrome 158 headless, Node.js 24):
@@ -385,7 +413,7 @@ Langkah cepat untuk screenshot BVA: buka menu **Pengujian** → klik **Buka Kalk
 Repositori GitHub proyek ini sudah terhubung ke remote `origin`:
 
 ```text
-https://github.com/nazwamiolo/estimasi-biaya-bbm.git
+https://github.com/nazwamiolo/UAS-IPPL.git
 ```
 
 Langkah memperbarui repositori dari folder proyek:

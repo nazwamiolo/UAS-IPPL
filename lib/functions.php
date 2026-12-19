@@ -370,6 +370,98 @@ function validasi_perjalanan(string $raw): array
 // Perhitungan
 // ------------------------------------------------------------------
 /**
+ * Validasi input lalu hitung estimasi biaya BBM (fungsi yang diuji UAS).
+ *
+ * Fungsi ini menggabungkan validasi dan perhitungan dalam satu alur
+ * bercabang (early return). Setiap input yang tidak valid langsung
+ * dikembalikan sebagai pesan kesalahan pada field terkait. Jika semua
+ * input valid, fungsi memanggil perhitungan yang sama dengan
+ * hitung_perjalanan().
+ *
+ * @param array<string, mixed> $data Input mentah: name, vehicle, distance, trip, consumption, price.
+ * @return array{valid: bool, errors: array<string, string>, result: ?array<string, mixed>}
+ */
+function hitungEstimasiBBM(array $data): array
+{
+    $nama        = trim((string) ($data['name'] ?? ''));
+    $jenis       = (string) ($data['vehicle'] ?? '');
+    $rawJarak    = trim((string) ($data['distance'] ?? ''));
+    $perjalanan  = (string) ($data['trip'] ?? '');
+    $rawKonsumsi = trim((string) ($data['consumption'] ?? ''));
+    $rawHarga    = trim((string) ($data['price'] ?? ''));
+
+    if ($nama === '') {
+        return ['valid' => false, 'errors' => ['name' => 'Nama kendaraan wajib diisi.'], 'result' => null];
+    }
+
+    if (mb_strlen($nama, 'UTF-8') > BBM_NAMA_MAKS) {
+        return ['valid' => false, 'errors' => ['name' => 'Nama kendaraan maksimal ' . BBM_NAMA_MAKS . ' karakter.'], 'result' => null];
+    }
+
+    if (!array_key_exists($jenis, BBM_VEHICLES)) {
+        return ['valid' => false, 'errors' => ['vehicle' => 'Silakan pilih jenis kendaraan.'], 'result' => null];
+    }
+
+    if ($rawJarak === '') {
+        return ['valid' => false, 'errors' => ['distance' => 'Jarak perjalanan wajib diisi.'], 'result' => null];
+    }
+
+    $jarak = angka_valid($rawJarak);
+    if ($jarak === null) {
+        return ['valid' => false, 'errors' => ['distance' => 'Jarak harus berupa angka yang valid.'], 'result' => null];
+    }
+
+    if ($jarak < BBM_JARAK_MIN) {
+        return ['valid' => false, 'errors' => ['distance' => 'Jarak perjalanan minimal 1 km.'], 'result' => null];
+    }
+
+    if ($jarak > BBM_JARAK_MAX) {
+        return ['valid' => false, 'errors' => ['distance' => 'Jarak perjalanan maksimal 1.000 km.'], 'result' => null];
+    }
+
+    if (!in_array($perjalanan, ['sekali', 'pulang'], true)) {
+        return ['valid' => false, 'errors' => ['trip' => 'Silakan pilih jenis perjalanan.'], 'result' => null];
+    }
+
+    $konsumsi = validasi_konsumsi($rawKonsumsi);
+    if ($konsumsi['error'] !== null) {
+        return ['valid' => false, 'errors' => ['consumption' => $konsumsi['error']], 'result' => null];
+    }
+
+    $harga = validasi_harga($rawHarga);
+    if ($harga['error'] !== null) {
+        return ['valid' => false, 'errors' => ['price' => $harga['error']], 'result' => null];
+    }
+
+    $jarakTotal = $jarak;
+    if ($perjalanan === 'pulang') {
+        $jarakTotal = $jarak * 2;
+    }
+
+    $liter = $jarakTotal / $konsumsi['value'];
+    $biaya = $liter * $harga['value'];
+
+    return [
+        'valid'  => true,
+        'errors' => [],
+        'result' => [
+            'name'           => $nama,
+            'vehicle_key'    => $jenis,
+            'vehicle_label'  => BBM_VEHICLES[$jenis]['label'],
+            'manual'         => BBM_VEHICLES[$jenis]['consumption'] === null,
+            'distance'       => $jarak,
+            'trip'           => $perjalanan,
+            'trip_label'     => label_perjalanan($perjalanan),
+            'total_distance' => $jarakTotal,
+            'consumption'    => $konsumsi['value'],
+            'price'          => $harga['value'],
+            'liters'         => $liter,
+            'cost'           => $biaya,
+        ],
+    ];
+}
+
+/**
  * Hitung kebutuhan BBM dan total biaya.
  *
  * Jarak Total    = jarak awal (sekali jalan) atau jarak awal x 2 (pulang-pergi)
